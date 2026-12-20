@@ -4,7 +4,7 @@ Terraform repository for managing the `magnushelliesen-gcp-project` Google Cloud
 
 ## GitHub Actions
 
-Pull requests run `terraform plan`. Pushes to `main` run `terraform plan`, upload the plan, and apply it through the `production` GitHub environment.
+Pull requests run Terraform formatting, backend-free initialization, and validation without GCP credentials. Pushes to `main` run `terraform plan`, upload the plan, and apply it through the `production` GitHub environment.
 
 The workflow authenticates with Workload Identity Federation using:
 
