@@ -81,6 +81,18 @@ resource "google_project_iam_member" "github_apply_browser" {
   member  = "serviceAccount:${google_service_account.github_actions_apply.email}"
 }
 
+resource "google_project_iam_member" "github_plan_run_viewer" {
+  project = local.project_id
+  role    = "roles/run.viewer"
+  member  = "serviceAccount:${google_service_account.github_actions_plan.email}"
+}
+
+resource "google_project_iam_member" "github_plan_service_account_viewer" {
+  project = local.project_id
+  role    = "roles/iam.serviceAccountViewer"
+  member  = "serviceAccount:${google_service_account.github_actions_plan.email}"
+}
+
 resource "google_project_iam_member" "github_plan_service_usage_viewer" {
   project = local.project_id
   role    = "roles/serviceusage.serviceUsageViewer"
