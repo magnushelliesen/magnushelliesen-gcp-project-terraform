@@ -16,8 +16,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Validate pull request
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Terraform fmt
+        working-directory: magnushelliesen-gcp-project/service
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init
+        working-directory: magnushelliesen-gcp-project/service
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform validate
+        working-directory: magnushelliesen-gcp-project/service
+        run: terraform validate -no-color
+
   plan:
     name: Plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -46,7 +73,7 @@ jobs:
       - name: Terraform plan
         id: plan
         working-directory: magnushelliesen-gcp-project/service
-        run: terraform plan -input=false -no-color -out=tfplan
+        run: terraform plan -lock=false -input=false -no-color -out=tfplan
 
       - name: Upload plan
         if: github.event_name == 'push'

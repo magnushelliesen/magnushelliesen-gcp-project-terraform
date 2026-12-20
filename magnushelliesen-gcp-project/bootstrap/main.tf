@@ -46,11 +46,11 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "attribute.repository_owner" = "assertion.repository_owner"
     "attribute.ref"              = "assertion.ref"
     "attribute.event_name"       = "assertion.event_name"
-    "attribute.plan"             = "assertion.event_name == 'pull_request' || assertion.ref == 'refs/heads/main' ? 'true' : 'false'"
+    "attribute.plan"             = "assertion.event_name == 'push' && assertion.ref == 'refs/heads/main' ? 'true' : 'false'"
     "attribute.apply"            = "assertion.event_name == 'push' && assertion.ref == 'refs/heads/main' ? 'true' : 'false'"
   }
 
-  attribute_condition = "attribute.repository=='${local.repository}' && (attribute.event_name=='pull_request' || attribute.ref=='refs/heads/main')"
+  attribute_condition = "attribute.repository=='${local.repository}' && attribute.event_name=='push' && attribute.ref=='refs/heads/main'"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
@@ -69,9 +69,9 @@ resource "google_service_account_iam_member" "github_apply" {
   member             = "principalSet://iam.googleapis.com/projects/${local.project_number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}/attribute.apply/true"
 }
 
-resource "google_project_iam_member" "github_plan_service_usage_viewer" {
+resource "google_project_iam_member" "github_plan_viewer" {
   project = local.project_id
-  role    = "roles/serviceusage.serviceUsageViewer"
+  role    = "roles/viewer"
   member  = "serviceAccount:${google_service_account.github_actions_plan.email}"
 }
 
@@ -83,7 +83,7 @@ resource "google_project_iam_member" "github_apply_service_usage_admin" {
 
 resource "google_storage_bucket_iam_member" "github_plan_state" {
   bucket = google_storage_bucket.terraform_state.name
-  role   = "roles/storage.objectUser"
+  role   = "roles/storage.objectViewer"
   member = "serviceAccount:${google_service_account.github_actions_plan.email}"
 }
 
