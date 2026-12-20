@@ -75,6 +75,12 @@ resource "google_project_iam_member" "github_plan_viewer" {
   member  = "serviceAccount:${google_service_account.github_actions_plan.email}"
 }
 
+resource "google_project_iam_member" "github_apply_viewer" {
+  project = local.project_id
+  role    = "roles/viewer"
+  member  = "serviceAccount:${google_service_account.github_actions_apply.email}"
+}
+
 resource "google_project_iam_member" "github_apply_service_usage_admin" {
   project = local.project_id
   role    = "roles/serviceusage.serviceUsageAdmin"
