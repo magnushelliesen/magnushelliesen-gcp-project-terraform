@@ -61,7 +61,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: plan
         working-directory: magnushelliesen-gcp-project/service
-        run: terraform plan -input=false -no-color
+        run: terraform plan -lock=false -input=false -no-color
 
   apply:
     name: Apply
