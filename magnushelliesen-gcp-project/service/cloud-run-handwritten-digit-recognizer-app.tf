@@ -9,7 +9,15 @@ resource "google_service_account" "handwritten_digit_recognizer_app" {
   display_name = "Handwritten Digit Recognizer"
 }
 
+resource "google_service_account_iam_member" "handwritten_digit_recognizer_app_act_as" {
+  service_account_id = google_service_account.handwritten_digit_recognizer_app.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:terraform-github-actions@magnushelliesen-gcp-project.iam.gserviceaccount.com"
+}
+
 resource "google_cloud_run_v2_service" "handwritten_digit_recognizer_app" {
+  depends_on = [google_project_service.cloud_run]
+
   name     = "handwritten-digit-recognizer-app"
   location = "asia-east1"
   project  = var.project_id

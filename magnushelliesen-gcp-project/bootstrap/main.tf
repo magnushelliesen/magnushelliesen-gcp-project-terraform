@@ -93,6 +93,18 @@ resource "google_project_iam_member" "github_apply_service_usage_admin" {
   member  = "serviceAccount:${google_service_account.github_actions_apply.email}"
 }
 
+resource "google_project_iam_member" "github_apply_run_admin" {
+  project = local.project_id
+  role    = "roles/run.admin"
+  member  = "serviceAccount:${google_service_account.github_actions_apply.email}"
+}
+
+resource "google_project_iam_member" "github_apply_service_account_admin" {
+  project = local.project_id
+  role    = "roles/iam.serviceAccountAdmin"
+  member  = "serviceAccount:${google_service_account.github_actions_apply.email}"
+}
+
 resource "google_storage_bucket_iam_member" "github_plan_state" {
   bucket = google_storage_bucket.terraform_state.name
   role   = "roles/storage.objectViewer"
