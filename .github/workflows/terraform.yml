@@ -1,0 +1,98 @@
+name: Terraform
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_TERRAFORM_PLAN_SERVICE_ACCOUNT }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Terraform init for pull request
+        if: github.event_name == 'pull_request'
+        working-directory: magnushelliesen-gcp-project/service
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform validate pull request
+        if: github.event_name == 'pull_request'
+        working-directory: magnushelliesen-gcp-project/service
+        run: terraform validate -no-color
+
+      - name: Terraform init for main plan
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: magnushelliesen-gcp-project/service
+        run: terraform init -input=false
+
+      - name: Terraform fmt
+        working-directory: magnushelliesen-gcp-project/service
+        run: terraform fmt -check -recursive
+
+      - name: Terraform plan
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: plan
+        working-directory: magnushelliesen-gcp-project/service
+        run: terraform plan -input=false -no-color
+
+  apply:
+    name: Apply
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: plan
+    runs-on: ubuntu-latest
+
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_TERRAFORM_APPLY_SERVICE_ACCOUNT }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Terraform init
+        working-directory: magnushelliesen-gcp-project/service
+        run: terraform init -input=false
+
+      - name: Terraform apply
+        working-directory: magnushelliesen-gcp-project/service
+        run: terraform apply -input=false -auto-approve
