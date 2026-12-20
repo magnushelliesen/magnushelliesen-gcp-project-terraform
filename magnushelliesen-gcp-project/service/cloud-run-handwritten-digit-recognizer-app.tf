@@ -1,0 +1,86 @@
+resource "google_project_service" "cloud_run" {
+  project = var.project_id
+  service = "run.googleapis.com"
+}
+
+resource "google_service_account" "handwritten_digit_recognizer_app" {
+  project      = var.project_id
+  account_id   = "handwritten-digit-recognizer-a"
+  display_name = "Handwritten Digit Recognizer"
+}
+
+resource "google_cloud_run_v2_service" "handwritten_digit_recognizer_app" {
+  name     = "handwritten-digit-recognizer-app"
+  location = "asia-east1"
+  project  = var.project_id
+
+  ingress = "INGRESS_TRAFFIC_ALL"
+
+  template {
+    max_instance_request_concurrency = 50
+    service_account                  = google_service_account.handwritten_digit_recognizer_app.email
+    session_affinity                 = true
+    timeout                          = "20s"
+
+    containers {
+      image = var.cloud_run_image
+      name  = "handwritten-digit-recognizer-app-1"
+
+      ports {
+        name           = "http1"
+        container_port = 8080
+      }
+
+      resources {
+        cpu_idle = true
+
+        limits = {
+          cpu    = "1000m"
+          memory = "500Mi"
+        }
+
+        startup_cpu_boost = true
+      }
+
+      startup_probe {
+        tcp_socket {
+          port = 8080
+        }
+
+        initial_delay_seconds = 0
+        timeout_seconds       = 240
+        period_seconds        = 240
+        failure_threshold     = 1
+      }
+    }
+
+    scaling {
+      min_instance_count = 0
+      max_instance_count = 20
+    }
+  }
+
+  traffic {
+    type    = "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST"
+    percent = 100
+  }
+
+  deletion_protection = false
+}
+
+resource "google_cloud_run_v2_service_iam_member" "public" {
+  count = var.cloud_run_allow_public_access ? 1 : 0
+
+  project  = var.project_id
+  location = google_cloud_run_v2_service.handwritten_digit_recognizer_app.location
+  name     = google_cloud_run_v2_service.handwritten_digit_recognizer_app.name
+  role     = "roles/run.invoker"
+  member   = "allUsers"
+}
+
+output "handwritten_digit_recognizer_app_url" {
+  description = "URL of the deployed handwritten digit recognizer service."
+  value       = google_cloud_run_v2_service.handwritten_digit_recognizer_app.uri
+}
+
+# terraform import google_cloud_run_v2_service.handwritten_digit_recognizer_app projects/magnushelliesen-gcp-project/locations/asia-east1/services/handwritten-digit-recognizer-app
