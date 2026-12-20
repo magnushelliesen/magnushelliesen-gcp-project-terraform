@@ -9,20 +9,6 @@ resource "google_service_account" "handwritten_digit_recognizer_app" {
   display_name = "Handwritten Digit Recognizer"
 }
 
-resource "google_storage_bucket" "neural_network_pre_trained" {
-  project                     = var.project_id
-  name                        = "neural-network-pre-trained"
-  location                    = "asia-east1"
-  uniform_bucket_level_access = true
-  public_access_prevention    = "enforced"
-}
-
-resource "google_storage_bucket_iam_member" "neural_network_pre_trained_reader" {
-  bucket = google_storage_bucket.neural_network_pre_trained.name
-  role   = "roles/storage.objectViewer"
-  member = "serviceAccount:${google_service_account.handwritten_digit_recognizer_app.email}"
-}
-
 resource "google_service_account_iam_member" "handwritten_digit_recognizer_app_act_as" {
   service_account_id = google_service_account.handwritten_digit_recognizer_app.name
   role               = "roles/iam.serviceAccountUser"
