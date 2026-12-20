@@ -16,7 +16,10 @@ resource "google_service_account_iam_member" "handwritten_digit_recognizer_app_a
 }
 
 resource "google_cloud_run_v2_service" "handwritten_digit_recognizer_app" {
-  depends_on = [google_project_service.cloud_run]
+  depends_on = [
+    google_project_service.cloud_run,
+    google_service_account_iam_member.handwritten_digit_recognizer_app_act_as,
+  ]
 
   name     = "handwritten-digit-recognizer-app"
   location = "asia-east1"
