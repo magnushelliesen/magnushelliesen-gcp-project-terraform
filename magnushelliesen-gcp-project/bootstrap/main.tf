@@ -69,10 +69,16 @@ resource "google_service_account_iam_member" "github_apply" {
   member             = "principalSet://iam.googleapis.com/projects/${local.project_number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}/attribute.apply/true"
 }
 
-resource "google_project_iam_member" "github_plan_viewer" {
+resource "google_project_iam_member" "github_plan_browser" {
   project = local.project_id
-  role    = "roles/viewer"
+  role    = "roles/browser"
   member  = "serviceAccount:${google_service_account.github_actions_plan.email}"
+}
+
+resource "google_project_iam_member" "github_apply_browser" {
+  project = local.project_id
+  role    = "roles/browser"
+  member  = "serviceAccount:${google_service_account.github_actions_apply.email}"
 }
 
 resource "google_project_iam_member" "github_apply_service_usage_admin" {
