@@ -99,39 +99,6 @@ resource "google_project_iam_member" "github_plan_service_usage_viewer" {
   member  = "serviceAccount:${google_service_account.github_actions_plan.email}"
 }
 
-resource "google_project_iam_custom_role" "storage_bucket_plan" {
-  project     = local.project_id
-  role_id     = "terraformStorageBucketPlan"
-  title       = "Terraform Storage Bucket Plan"
-  permissions = ["storage.buckets.get", "storage.buckets.getIamPolicy"]
-}
-
-resource "google_project_iam_custom_role" "storage_bucket_apply" {
-  project = local.project_id
-  role_id = "terraformStorageBucketApply"
-  title   = "Terraform Storage Bucket Apply"
-  permissions = [
-    "storage.buckets.create",
-    "storage.buckets.delete",
-    "storage.buckets.get",
-    "storage.buckets.getIamPolicy",
-    "storage.buckets.setIamPolicy",
-    "storage.buckets.update",
-  ]
-}
-
-resource "google_project_iam_member" "github_plan_storage_bucket" {
-  project = local.project_id
-  role    = google_project_iam_custom_role.storage_bucket_plan.name
-  member  = "serviceAccount:${google_service_account.github_actions_plan.email}"
-}
-
-resource "google_project_iam_member" "github_apply_storage_bucket" {
-  project = local.project_id
-  role    = google_project_iam_custom_role.storage_bucket_apply.name
-  member  = "serviceAccount:${google_service_account.github_actions_apply.email}"
-}
-
 resource "google_project_iam_member" "github_apply_service_usage_admin" {
   project = local.project_id
   role    = "roles/serviceusage.serviceUsageAdmin"
