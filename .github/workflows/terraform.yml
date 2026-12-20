@@ -8,8 +8,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  pull-requests: write
 
 concurrency:
   group: terraform-${{ github.ref }}
@@ -20,6 +18,9 @@ jobs:
     name: Plan
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Check out repository
@@ -60,15 +61,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: plan
         working-directory: magnushelliesen-gcp-project/service
-        run: terraform plan -lock=false -input=false -no-color -out=tfplan
-
-      - name: Upload plan
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: terraform-plan
-          path: magnushelliesen-gcp-project/service/tfplan
-          retention-days: 5
+        run: terraform plan -input=false -no-color
 
   apply:
     name: Apply
@@ -77,6 +70,9 @@ jobs:
     runs-on: ubuntu-latest
 
     environment: production
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Check out repository
@@ -93,16 +89,10 @@ jobs:
         with:
           terraform_wrapper: false
 
-      - name: Download plan
-        uses: actions/download-artifact@v4
-        with:
-          name: terraform-plan
-          path: magnushelliesen-gcp-project/service
-
       - name: Terraform init
         working-directory: magnushelliesen-gcp-project/service
         run: terraform init -input=false
 
       - name: Terraform apply
         working-directory: magnushelliesen-gcp-project/service
-        run: terraform apply -input=false -auto-approve tfplan
+        run: terraform apply -input=false -auto-approve
