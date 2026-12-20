@@ -111,6 +111,12 @@ resource "google_project_iam_member" "github_apply_run_admin" {
   member  = "serviceAccount:${google_service_account.github_actions_apply.email}"
 }
 
+resource "google_project_iam_member" "github_apply_artifact_registry_reader" {
+  project = local.project_id
+  role    = "roles/artifactregistry.reader"
+  member  = "serviceAccount:${google_service_account.github_actions_apply.email}"
+}
+
 resource "google_project_iam_member" "github_apply_service_account_admin" {
   project = local.project_id
   role    = "roles/iam.serviceAccountAdmin"
