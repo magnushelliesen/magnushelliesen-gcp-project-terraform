@@ -15,9 +15,15 @@ resource "google_storage_bucket" "terraform_state" {
   }
 }
 
-resource "google_service_account" "github_actions" {
+resource "google_service_account" "github_actions_plan" {
+  account_id   = "terraform-plan-github-actions"
+  display_name = "Terraform Plan GitHub Actions"
+  project      = local.project_id
+}
+
+resource "google_service_account" "github_actions_apply" {
   account_id   = "terraform-github-actions"
-  display_name = "Terraform GitHub Actions"
+  display_name = "Terraform Apply GitHub Actions"
   project      = local.project_id
 }
 
@@ -39,41 +45,50 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "attribute.repository"       = "assertion.repository"
     "attribute.repository_owner" = "assertion.repository_owner"
     "attribute.ref"              = "assertion.ref"
+    "attribute.event_name"       = "assertion.event_name"
+    "attribute.plan"             = "assertion.event_name == 'pull_request' || assertion.ref == 'refs/heads/main' ? 'true' : 'false'"
+    "attribute.apply"            = "assertion.event_name == 'push' && assertion.ref == 'refs/heads/main' ? 'true' : 'false'"
   }
 
-  attribute_condition = "attribute.repository=='${local.repository}'"
+  attribute_condition = "attribute.repository=='${local.repository}' && (attribute.event_name=='pull_request' || attribute.ref=='refs/heads/main')"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
   }
 }
 
-resource "google_service_account_iam_member" "github_repository" {
-  service_account_id = google_service_account.github_actions.name
+resource "google_service_account_iam_member" "github_plan" {
+  service_account_id = google_service_account.github_actions_plan.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/projects/${local.project_number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}/attribute.repository/${local.repository}"
+  member             = "principalSet://iam.googleapis.com/projects/${local.project_number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}/attribute.plan/true"
 }
 
-resource "google_project_iam_member" "github_service_usage_admin" {
+resource "google_service_account_iam_member" "github_apply" {
+  service_account_id = google_service_account.github_actions_apply.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/projects/${local.project_number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}/attribute.apply/true"
+}
+
+resource "google_project_iam_member" "github_plan_service_usage_viewer" {
+  project = local.project_id
+  role    = "roles/serviceusage.serviceUsageViewer"
+  member  = "serviceAccount:${google_service_account.github_actions_plan.email}"
+}
+
+resource "google_project_iam_member" "github_apply_service_usage_admin" {
   project = local.project_id
   role    = "roles/serviceusage.serviceUsageAdmin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
+  member  = "serviceAccount:${google_service_account.github_actions_apply.email}"
 }
 
-resource "google_project_iam_member" "github_project_iam_admin" {
-  project = local.project_id
-  role    = "roles/resourcemanager.projectIamAdmin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
+resource "google_storage_bucket_iam_member" "github_plan_state" {
+  bucket = google_storage_bucket.terraform_state.name
+  role   = "roles/storage.objectUser"
+  member = "serviceAccount:${google_service_account.github_actions_plan.email}"
 }
 
-resource "google_project_iam_member" "github_service_account_admin" {
-  project = local.project_id
-  role    = "roles/iam.serviceAccountAdmin"
-  member  = "serviceAccount:${google_service_account.github_actions.email}"
-}
-
-resource "google_storage_bucket_iam_member" "github_state_admin" {
+resource "google_storage_bucket_iam_member" "github_apply_state" {
   bucket = google_storage_bucket.terraform_state.name
   role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:${google_service_account.github_actions.email}"
+  member = "serviceAccount:${google_service_account.github_actions_apply.email}"
 }

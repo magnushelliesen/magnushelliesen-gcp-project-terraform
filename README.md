@@ -21,11 +21,9 @@ Add these repository variables under **Settings > Secrets and variables > Action
 
 | Name | Value |
 | --- | --- |
-| `GCP_PROJECT_ID` | `magnushelliesen-gcp-project` |
-| `GCP_PROJECT_NUMBER` | `224115878061` |
-| `GCP_STATE_BUCKET` | `magnushelliesen-gcp-project-tfstate-224115878061` |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/224115878061/locations/global/workloadIdentityPools/github-pool/providers/github-provider` |
-| `GCP_TERRAFORM_SERVICE_ACCOUNT` | `terraform-github-actions@magnushelliesen-gcp-project.iam.gserviceaccount.com` |
+| `GCP_TERRAFORM_PLAN_SERVICE_ACCOUNT` | `terraform-plan-github-actions@magnushelliesen-gcp-project.iam.gserviceaccount.com` |
+| `GCP_TERRAFORM_APPLY_SERVICE_ACCOUNT` | `terraform-github-actions@magnushelliesen-gcp-project.iam.gserviceaccount.com` |
 
 ## Terraform roots
 
