@@ -1,5 +1,5 @@
 resource "google_project_iam_member" "owner" {
-  project = "224115878061"
+  project = var.project_number
   role    = "roles/owner"
   member  = "user:magnus.helliesen@gmail.com"
 }

@@ -1,3 +1,3 @@
 provider "google" {
-  project = "224115878061"
+  project = var.project_id
 }
