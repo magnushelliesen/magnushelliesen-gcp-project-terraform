@@ -27,6 +27,12 @@ resource "google_service_account" "github_actions_apply" {
   project      = local.project_id
 }
 
+resource "google_service_account" "github_app_release" {
+  account_id   = "app-release-github-actions"
+  display_name = "App Release GitHub Actions"
+  project      = local.project_id
+}
+
 resource "google_iam_workload_identity_pool" "github" {
   project                   = local.project_id
   workload_identity_pool_id = "github-pool"
@@ -67,6 +73,38 @@ resource "google_service_account_iam_member" "github_apply" {
   service_account_id = google_service_account.github_actions_apply.name
   role               = "roles/iam.workloadIdentityUser"
   member             = "principalSet://iam.googleapis.com/projects/${local.project_number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}/attribute.apply/true"
+}
+
+resource "google_iam_workload_identity_pool_provider" "github_app" {
+  project                            = local.project_id
+  workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
+  workload_identity_pool_provider_id = "github-app-provider"
+  display_name                       = "GitHub App Releases"
+
+  attribute_mapping = {
+    "google.subject"       = "assertion.sub"
+    "attribute.repository" = "assertion.repository"
+  }
+
+  attribute_condition = "assertion.repository=='magnushelliesen/handwritten-digit-recognizer-app' && assertion.ref=='refs/heads/main' && assertion.event_name=='workflow_dispatch' && assertion.workflow_ref=='magnushelliesen/handwritten-digit-recognizer-app/.github/workflows/release_migrated.yml@refs/heads/main'"
+
+  oidc {
+    issuer_uri = "https://token.actions.githubusercontent.com"
+  }
+}
+
+resource "google_service_account_iam_member" "github_app_release" {
+  service_account_id = google_service_account.github_app_release.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/projects/${local.project_number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}/attribute.repository/magnushelliesen/handwritten-digit-recognizer-app"
+}
+
+resource "google_artifact_registry_repository_iam_member" "github_app_release_writer" {
+  project    = local.project_id
+  location   = "us"
+  repository = "gcr.io"
+  role       = "roles/artifactregistry.writer"
+  member     = "serviceAccount:${google_service_account.github_app_release.email}"
 }
 
 resource "google_project_iam_member" "github_plan_browser" {
