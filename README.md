@@ -68,6 +68,14 @@ terraform -chdir=magnushelliesen-gcp-project/service plan
 
 No environment file is needed.
 
+If local Terraform fails while accessing the GCS backend, make sure your Application Default Credentials use this project as their quota project:
+
+```bash
+gcloud auth application-default set-quota-project magnushelliesen-gcp-project
+```
+
+This only affects local ADC quota attribution; it does not change the Terraform target project. GitHub Actions uses Workload Identity Federation and is unaffected.
+
 GitHub Actions currently manages the `service` root. Run `bootstrap` and `iam` locally until their workflows are added.
 
 Planen er å migrere [nevral nett-app](https://github.com/magnushelliesen/handwritten-digit-recognizer-app)'en til dette prosjektet, og sette opp GitHub actions med `terraform plan` og `apply`.
