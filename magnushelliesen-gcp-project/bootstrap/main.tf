@@ -86,7 +86,7 @@ resource "google_iam_workload_identity_pool_provider" "github_app" {
     "attribute.repository" = "assertion.repository"
   }
 
-  attribute_condition = "assertion.repository=='magnushelliesen/handwritten-digit-recognizer-app' && assertion.ref=='refs/heads/main' && assertion.event_name=='workflow_dispatch' && assertion.workflow_ref=='magnushelliesen/handwritten-digit-recognizer-app/.github/workflows/release_migrated.yml@refs/heads/main'"
+  attribute_condition = "assertion.repository=='magnushelliesen/handwritten-digit-recognizer-app' && assertion.ref=='refs/heads/main' && assertion.event_name=='workflow_dispatch' && assertion.workflow_ref=='magnushelliesen/handwritten-digit-recognizer-app/.github/workflows/release.yml@refs/heads/main'"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"

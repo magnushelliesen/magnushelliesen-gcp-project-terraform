@@ -19,7 +19,7 @@ resource "google_storage_bucket" "neural_network_pre_trained_migrated" {
 
 resource "google_storage_bucket" "neural_network_pre_trained" {
   project                     = var.project_id
-  name                        = "neural-network-pre-trained"
+  name                        = "pre-trained-neural-network"
   location                    = "asia-east1"
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"
@@ -83,7 +83,7 @@ resource "google_cloud_run_v2_service" "handwritten_digit_recognizer_app" {
 
       env {
         name  = "MODEL_BUCKET"
-        value = google_storage_bucket.neural_network_pre_trained_migrated.name
+        value = google_storage_bucket.neural_network_pre_trained.name
       }
 
       ports {
