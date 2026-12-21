@@ -34,6 +34,12 @@ resource "google_service_account_iam_member" "handwritten_digit_recognizer_app_a
   member             = "serviceAccount:terraform-github-actions@magnushelliesen-gcp-project.iam.gserviceaccount.com"
 }
 
+resource "google_service_account_iam_member" "app_release_act_as" {
+  service_account_id = google_service_account.handwritten_digit_recognizer_app.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:app-release-github-actions@${var.project_id}.iam.gserviceaccount.com"
+}
+
 resource "google_cloud_run_v2_service" "handwritten_digit_recognizer_app" {
   depends_on = [
     google_project_service.cloud_run,
@@ -55,6 +61,11 @@ resource "google_cloud_run_v2_service" "handwritten_digit_recognizer_app" {
     containers {
       image = var.cloud_run_image
       name  = "handwritten-digit-recognizer-app-1"
+
+      env {
+        name  = "MODEL_BUCKET"
+        value = google_storage_bucket.neural_network_pre_trained_migrated.name
+      }
 
       ports {
         name           = "http1"
@@ -96,6 +107,10 @@ resource "google_cloud_run_v2_service" "handwritten_digit_recognizer_app" {
   }
 
   deletion_protection = false
+
+  lifecycle {
+    ignore_changes = [template[0].containers[0].image]
+  }
 }
 
 resource "google_cloud_run_v2_service_iam_member" "public" {
@@ -106,6 +121,14 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
   name     = google_cloud_run_v2_service.handwritten_digit_recognizer_app.name
   role     = "roles/run.invoker"
   member   = "allUsers"
+}
+
+resource "google_cloud_run_v2_service_iam_member" "app_release" {
+  project  = var.project_id
+  location = google_cloud_run_v2_service.handwritten_digit_recognizer_app.location
+  name     = google_cloud_run_v2_service.handwritten_digit_recognizer_app.name
+  role     = "roles/run.developer"
+  member   = "serviceAccount:app-release-github-actions@${var.project_id}.iam.gserviceaccount.com"
 }
 
 output "handwritten_digit_recognizer_app_url" {
